@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Secrets and local env. Real credentials belong in Azure DevOps secure variables.
+.env
+.env.*
+!.env.example
+*.auth.json
+*.pem
+*.key
+
+# Generated output. Never commit: recreated on every run.
+reports/
+test-results/
+test-artifacts/
+playwright-report/
+blob-report/
+playwright/.auth/
+
+# Local tool and editor settings
+.claude/settings.local.json
+.vscode/
+.idea/
+
+# Excel lock files created while the test case workbook is open
+TestcaseFiles/~$*.xlsx
+
+# Logs and OS clutter
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini

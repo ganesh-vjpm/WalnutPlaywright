@@ -1,0 +1,6 @@
+{
+  "priorities": ["Low", "Medium", "High", "Critical"],
+  "storyStatuses": ["To Do", "In Progress", "In Review"],
+  "storyPoints": { "min": 1, "max": 13 },
+  "tagsPerItem": 2
+}

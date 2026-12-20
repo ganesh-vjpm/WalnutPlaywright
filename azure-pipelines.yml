@@ -1,0 +1,67 @@
+# Azure DevOps pipeline: QA on every PR/commit, Staging after QA, Production behind approval.
+# Secrets come from variable groups marked secret (or Azure Key Vault), never from this file.
+
+trigger:
+  branches:
+    include: [main]
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: QA
+    displayName: QA
+    variables:
+      - group: playwright-qa          # secure variable group: QA_BASE_URL, QA_USERNAME, QA_PASSWORD
+    jobs:
+      - job: run_qa
+        steps:
+          - template: templates/run-tests.yml
+            parameters:
+              envName: qa
+              baseUrl: $(QA_BASE_URL)
+              username: $(QA_USERNAME)
+              password: $(QA_PASSWORD)
+              grep: ''
+
+  - stage: Staging
+    displayName: Staging
+    dependsOn: QA
+    condition: succeeded()
+    variables:
+      - group: playwright-staging     # STAGING_BASE_URL, STAGING_USERNAME, STAGING_PASSWORD
+    jobs:
+      - job: run_staging
+        steps:
+          - template: templates/run-tests.yml
+            parameters:
+              envName: staging
+              baseUrl: $(STAGING_BASE_URL)
+              username: $(STAGING_USERNAME)
+              password: $(STAGING_PASSWORD)
+              grep: ''
+
+  - stage: Production
+    displayName: Production (approval required)
+    dependsOn: Staging
+    condition: succeeded()
+    variables:
+      - group: playwright-prod        # PROD_BASE_URL, PROD_USERNAME, PROD_PASSWORD
+    jobs:
+      - deployment: run_prod
+        environment: production       # add an Approvals check on this environment in Azure DevOps
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - template: templates/run-tests.yml
+                  parameters:
+                    envName: prod
+                    baseUrl: $(PROD_BASE_URL)
+                    username: $(PROD_USERNAME)
+                    password: $(PROD_PASSWORD)
+                    grep: '@prodsafe'

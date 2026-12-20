@@ -1,0 +1,50 @@
+parameters:
+  - name: envName
+    type: string
+  - name: baseUrl
+    type: string
+  - name: username
+    type: string
+  - name: password
+    type: string
+  - name: grep
+    type: string
+    default: ''
+
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '20.x'
+
+  - script: npm ci
+    displayName: Install dependencies
+
+  - script: npx playwright install --with-deps chromium
+    displayName: Install Playwright browsers
+
+  - script: npx playwright test ${{ if ne(parameters.grep, '') }}--grep "${{ parameters.grep }}"${{ end }}
+    displayName: Run ${{ parameters.envName }} tests
+    env:
+      TEST_ENV: ${{ parameters.envName }}
+      BASE_URL: ${{ parameters.baseUrl }}
+      APP_USERNAME: ${{ parameters.username }}
+      APP_PASSWORD: ${{ parameters.password }}
+      CI: 'true'
+
+  - task: PublishTestResults@2
+    displayName: Publish JUnit results
+    condition: always()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: reports/junit/results.xml
+      testRunTitle: ${{ parameters.envName }}
+
+  - publish: reports
+    artifact: reports-${{ parameters.envName }}
+    displayName: Publish HTML/Allure reports
+    condition: always()
+
+  - publish: test-artifacts
+    artifact: artifacts-${{ parameters.envName }}
+    displayName: Publish screenshots, videos and traces
+    condition: always()
