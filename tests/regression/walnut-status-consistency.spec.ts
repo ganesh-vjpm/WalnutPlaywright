@@ -8,7 +8,7 @@ import { WorkboardPage, pickTargetColumn } from '../../src/pages/workboard/Workb
 import { dashboardLocators } from '../../src/locators/dashboard.locators';
 import { stepRecorder } from '../../src/utils/ScreenshotUtils';
 import { attachTestData } from '../../src/utils/TestDataUtils';
-import { loggedInUserName } from '../../src/utils/SessionUtils';
+import { loggedInUserName, waitForDashboard } from '../../src/utils/SessionUtils';
 import { randomActionItem } from '../../src/test-data/action-items/randomActionItem';
 
 // Settings and data come from environment variables and the test data files, never from this file.
@@ -26,7 +26,7 @@ test.describe('WalnutAI status consistency', () => {
       await rec.step('Log in and switch to the configured project', async () => {
         await loginPage.open();
         await loginPage.loginWithEmail(environment.username, environment.password);
-        await expect(dashboardLocators(page).welcomeBanner).toBeVisible();
+        await waitForDashboard(page);
         await new ProjectSwitcher(page).switchTo(environment.project);
         runtime.loggedInUser = await loggedInUserName(page);
       });
@@ -35,7 +35,7 @@ test.describe('WalnutAI status consistency', () => {
 
       await rec.step('Create a Story assigned to the logged-in user', async () => {
         const item = randomActionItem('Story', runtime.loggedInUser);
-        await new ActionItemFormPage(page).createActionItem(item, rec.snap);
+        await new ActionItemFormPage(page).createActionItem(item);
         await rec.snap('01 - Story saved');
       });
 

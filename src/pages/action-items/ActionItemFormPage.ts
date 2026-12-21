@@ -2,7 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 import { ElementActions } from '../../actions/ElementActions';
 import { actionItemLocators } from '../../locators/action-items.locators';
 
-export type ActionItemType = 'Epic' | 'Feature' | 'Story' | 'Task' | 'Defect';
+/** Built-in types, or a custom type name as it appears in the Action Item menu (for example "Spike"). */
+export type ActionItemType = 'Epic' | 'Feature' | 'Story' | 'Task' | 'Defect' | (string & {});
 
 export interface ActionItemData {
   type: ActionItemType;
@@ -19,11 +20,27 @@ export interface ActionItemData {
 const ACCEPTANCE_CHECK_MS = 2_000;
 
 export class ActionItemFormPage {
-  private readonly actions = new ElementActions();
+  private readonly actions: ElementActions;
   private readonly el;
 
   constructor(private readonly page: Page) {
+    this.actions = new ElementActions(page);
     this.el = actionItemLocators(page);
+  }
+
+  /**
+   * Custom types offered by the Action Item menu in the current project: every menu entry
+   * except the built-in types and non-type entries (such as "Add using AI").
+   */
+  async customTypesInMenu(builtinLabels: string[], nonTypePrefixes: string[]): Promise<string[]> {
+    await this.page.goto('/stories');
+    await this.actions.click(this.el.newItemButton);
+    await this.page.getByRole('menuitem').first().waitFor({ state: 'visible' });
+    const labels = (await this.page.getByRole('menuitem').allTextContents()).map((t) => t.trim()).filter(Boolean);
+    await this.page.keyboard.press('Escape');
+    return labels.filter(
+      (label) => !builtinLabels.includes(label) && !nonTypePrefixes.some((p) => label.startsWith(p)),
+    );
   }
 
   /** Opens the Action Items list and starts a new item of the given type. */
@@ -54,7 +71,7 @@ export class ActionItemFormPage {
   }
 
   /** Creates an item of any type with the given data and returns the saved item's URL. */
-  async createActionItem(data: ActionItemData, onStep?: (stepName: string) => Promise<void>): Promise<string> {
+  async createActionItem(data: ActionItemData): Promise<string> {
     await this.openNewForm(data.type);
     await this.actions.fill(this.el.titleInput, data.title);
 
@@ -81,7 +98,6 @@ export class ActionItemFormPage {
       await this.el.tagsInput.press('Enter');
     }
 
-    await onStep?.(`Before save - ${data.type}`);
     await this.actions.click(this.el.saveButton);
     await this.page.waitForURL(/\/action-items\/(?!new)/);
     return this.page.url();

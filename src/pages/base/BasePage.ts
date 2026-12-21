@@ -1,10 +1,11 @@
 import type { Page } from '@playwright/test';
+import { recordAction } from '../../utils/ActionRecorder';
 
 export abstract class BasePage {
   constructor(protected readonly page: Page) {}
 
   protected async navigate(path: string): Promise<void> {
-    await this.page.goto(path);
+    await recordAction(`Navigate to ${path}`, () => this.page.goto(path), this.page);
   }
 
   async waitForPageLoad(): Promise<void> {

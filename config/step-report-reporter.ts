@@ -151,6 +151,8 @@ class StepReportReporter implements Reporter {
     const env = process.env.TEST_ENV ?? 'qa';
     const generated = new Date().toLocaleString();
     const totalSec = seconds(Date.now() - this.startedAt);
+    const suiteName = process.env.SUITE_NAME ?? 'WalnutAI Test Suite';
+    const runId = `RUN_${new Date(this.startedAt).toISOString().replace(/\D/g, '').slice(0, 14)}`;
 
     const failures = views.filter((t) => t.status === 'failed');
     const failureList = failures.length
@@ -172,8 +174,8 @@ class StepReportReporter implements Reporter {
 <style>${CSS}</style></head>
 <body>
 <header class="top">
-  <h1>WalnutAI Execution Report</h1>
-  <div class="meta-line">Environment: <b>${safe(env)}</b> &middot; Base URL: <b>${safe(this.baseUrl)}</b> &middot; Duration: <b>${totalSec}s</b> &middot; Generated: ${safe(generated)}</div>
+  <h1>Suite Report: ${safe(suiteName)}</h1>
+  <div class="meta-line">Run ID: <b>${safe(runId)}</b> &middot; Environment: <b>${safe(env)}</b> &middot; Base URL: <b>${safe(this.baseUrl)}</b> &middot; Duration: <b>${totalSec}s</b> &middot; Generated: ${safe(generated)}</div>
 </header>
 <section class="tiles">
   <div class="tile"><span>${total}</span>Total</div>
@@ -181,6 +183,17 @@ class StepReportReporter implements Reporter {
   <div class="tile fail"><span>${count('failed')}</span>Failed</div>
   <div class="tile skip"><span>${count('skipped')}</span>Skipped</div>
   <div class="tile"><span>${passRate}%</span>Pass rate</div>
+</section>
+<section class="summary">
+  <h2>Test case results</h2>
+  <table class="data"><tr><th>Test case</th><th>Status</th><th>Duration</th></tr>
+  ${views
+    .map(
+      (t, i) =>
+        `<tr><td><a href="#t${i + 1}">${safe(t.title)}</a></td><td>${badge(t.status, true)}</td><td>${t.durationSec}s</td></tr>`,
+    )
+    .join('')}
+  </table>
 </section>
 <section class="summary">
   <h2>Failure summary</h2>

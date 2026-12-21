@@ -1,7 +1,9 @@
-import { test, expect } from '../../src/fixtures/base.fixture';
+import { test } from '../../src/fixtures/base.fixture';
 import { environment, assertWalnutConfigured } from '../../src/environments/environment.config';
 import { TAGS } from '../../src/constants/test-tags';
 import { dashboardLocators } from '../../src/locators/dashboard.locators';
+import { loginLocators } from '../../src/locators/login.locators';
+import { AssertionActions } from '../../src/actions/AssertionActions';
 import { stepRecorder } from '../../src/utils/ScreenshotUtils';
 import { attachTestData } from '../../src/utils/TestDataUtils';
 import { randomWrongPassword } from '../../src/test-data/login/wrong-password';
@@ -12,6 +14,8 @@ assertWalnutConfigured();
 test.describe('WalnutAI login', () => {
   test(`${TAGS.smoke} valid email and password open the dashboard`, async ({ loginPage, page }, testInfo) => {
     const rec = stepRecorder(page, testInfo);
+    const assert = new AssertionActions(page);
+    const el = loginLocators(page);
     await attachTestData(testInfo, 'LOGIN_WALNUT_001', {
       username: environment.username,
       password: environment.password,
@@ -20,22 +24,30 @@ test.describe('WalnutAI login', () => {
 
     await rec.step('Open login page', async () => {
       await loginPage.open();
-      await rec.snap('01 - Login page');
+      await assert.expectUrl(/\/login/);
+      await assert.expectVisible(el.emailInput);
     });
 
     await rec.step('Enter email and click Continue', async () => {
-      await loginPage.loginWithEmail(environment.username, environment.password, rec.snap);
+      await loginPage.enterEmail(environment.username);
+      await assert.expectVisible(el.walnutPasswordInput);
+    });
+
+    await rec.step('Enter password and click Sign In', async () => {
+      await loginPage.enterPassword(environment.password);
+      await loginPage.clickSignIn();
     });
 
     await rec.step('Verify dashboard is shown', async () => {
-      await expect(page).not.toHaveURL(/\/login/);
-      await expect(dashboardLocators(page).welcomeBanner).toBeVisible();
-      await rec.snap('04 - Dashboard after login');
+      await assert.expectNotUrl(/\/login/);
+      await assert.expectVisible(dashboardLocators(page).welcomeBanner);
     });
   });
 
   test(`${TAGS.regression} wrong password stays on the login page`, async ({ loginPage, page }, testInfo) => {
     const rec = stepRecorder(page, testInfo);
+    const assert = new AssertionActions(page);
+    const el = loginLocators(page);
     const wrongPassword = randomWrongPassword(environment.password);
     await attachTestData(testInfo, 'LOGIN_WALNUT_002', {
       username: environment.username,
@@ -45,17 +57,23 @@ test.describe('WalnutAI login', () => {
 
     await rec.step('Open login page', async () => {
       await loginPage.open();
-      await rec.snap('01 - Login page');
+      await assert.expectUrl(/\/login/);
+      await assert.expectVisible(el.emailInput);
     });
 
-    await rec.step('Enter email and a wrong password', async () => {
-      await loginPage.loginWithEmail(environment.username, wrongPassword, rec.snap);
+    await rec.step('Enter email and click Continue', async () => {
+      await loginPage.enterEmail(environment.username);
+      await assert.expectVisible(el.walnutPasswordInput);
+    });
+
+    await rec.step('Enter a wrong password and click Sign In', async () => {
+      await loginPage.enterPassword(wrongPassword);
+      await loginPage.clickSignIn();
     });
 
     await rec.step('Verify user is still on the login page', async () => {
-      await expect(page).toHaveURL(/\/login/);
-      await expect(page.getByPlaceholder('Enter your password')).toBeVisible();
-      await rec.snap('05 - Still on login page');
+      await assert.expectUrl(/\/login/);
+      await assert.expectVisible(el.walnutPasswordInput);
     });
   });
 });

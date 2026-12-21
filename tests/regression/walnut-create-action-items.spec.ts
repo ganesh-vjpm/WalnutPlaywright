@@ -6,7 +6,7 @@ import { ActionItemFormPage, type ActionItemType } from '../../src/pages/action-
 import { stepRecorder } from '../../src/utils/ScreenshotUtils';
 import { dashboardLocators } from '../../src/locators/dashboard.locators';
 import { attachTestData } from '../../src/utils/TestDataUtils';
-import { loggedInUserName } from '../../src/utils/SessionUtils';
+import { loggedInUserName, waitForDashboard } from '../../src/utils/SessionUtils';
 import { randomActionItem } from '../../src/test-data/action-items/randomActionItem';
 
 // Positive flows only. Creates real items in the configured project on each run.
@@ -26,7 +26,7 @@ test.describe('WalnutAI create action items', () => {
       await rec.step('Log in and switch to the configured project', async () => {
         await loginPage.open();
         await loginPage.loginWithEmail(environment.username, environment.password);
-        await expect(dashboardLocators(page).welcomeBanner).toBeVisible();
+        await waitForDashboard(page);
         assignee = await loggedInUserName(page);
         await new ProjectSwitcher(page).switchTo(environment.project);
       });
@@ -46,7 +46,7 @@ test.describe('WalnutAI create action items', () => {
       const form = new ActionItemFormPage(page);
       let savedUrl = '';
       await rec.step(`Create ${type}`, async () => {
-        savedUrl = await form.createActionItem(item, rec.snap);
+        savedUrl = await form.createActionItem(item);
       });
 
       await rec.step('Verify the item was saved', async () => {

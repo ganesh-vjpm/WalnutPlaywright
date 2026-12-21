@@ -1,4 +1,5 @@
-import { test, expect } from '../../src/fixtures/base.fixture';
+import { test } from '../../src/fixtures/base.fixture';
+import { AssertionActions } from '../../src/actions/AssertionActions';
 import { environment, assertWalnutConfigured } from '../../src/environments/environment.config';
 import { TAGS } from '../../src/constants/test-tags';
 import { ProjectSwitcher } from '../../src/pages/projects/ProjectSwitcher';
@@ -22,16 +23,16 @@ test.describe('WalnutAI switch project', () => {
 
     await rec.step('Log in', async () => {
       await loginPage.open();
-      await loginPage.loginWithEmail(environment.username, environment.password, rec.snap);
+      await loginPage.loginWithEmail(environment.username, environment.password);
     });
 
     await rec.step('Open project switcher and select the target project', async () => {
-      await switcher.switchTo(target, rec.snap);
+      await switcher.switchTo(target);
       await rec.snap('06 - Target project selected');
     });
 
     await rec.step('Verify the target project is the active project', async () => {
-      await expect(switcher.triggerLocator).toContainText(target);
+      await new AssertionActions(page).expectText(switcher.triggerLocator, target);
       await rec.snap('07 - Header shows target project');
     });
   });

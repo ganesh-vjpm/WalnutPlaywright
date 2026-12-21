@@ -2,5 +2,7 @@
   "priorities": ["Low", "Medium", "High", "Critical"],
   "storyStatuses": ["To Do", "In Progress", "In Review"],
   "storyPoints": { "min": 1, "max": 13 },
-  "tagsPerItem": 2
+  "tagsPerItem": 2,
+  "builtinMenuLabels": ["Epic", "Feature", "User Story", "Task", "Defect"],
+  "menuNonTypeLabelPrefixes": ["Add using AI"]
 }

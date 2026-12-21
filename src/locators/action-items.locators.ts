@@ -1,12 +1,16 @@
 import type { Page } from '@playwright/test';
 
+/** Menu labels that differ from the type name. */
+const MENU_LABELS: Record<string, string> = { Story: 'User Story' };
+
 // Locators for the WalnutAI Action Items list and the create/edit form.
 // Dropdowns have no accessible names, so they are found by the label before them
 // (for example "Status:") and the first combobox that follows it.
 export const actionItemLocators = (page: Page) => ({
   // List page
   newItemButton: page.getByRole('button', { name: 'Action Item', exact: true }),
-  typeMenuItem: (type: string) => page.getByRole('menuitem', { name: type, exact: true }),
+  // The "Action Item" menu labels some types differently from their name (Story shows as "User Story").
+  typeMenuItem: (type: string) => page.getByRole('menuitem', { name: MENU_LABELS[type] ?? type, exact: true }),
 
   // Form
   titleInput: page.getByPlaceholder('Enter title...'),

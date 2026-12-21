@@ -1,4 +1,6 @@
 import { test, expect } from '../../src/fixtures/base.fixture';
+import { ProjectSwitcher } from '../../src/pages/projects/ProjectSwitcher';
+import { waitForDashboard } from '../../src/utils/SessionUtils';
 import { environment, assertWalnutConfigured } from '../../src/environments/environment.config';
 import { TAGS } from '../../src/constants/test-tags';
 import { ActionItemFormPage, type ActionItemType } from '../../src/pages/action-items/ActionItemFormPage';
@@ -20,7 +22,8 @@ test.describe('WalnutAI action item forms', () => {
       await rec.step('Log in and open dashboard', async () => {
         await loginPage.open();
         await loginPage.loginWithEmail(environment.username, environment.password);
-        await expect(dashboardLocators(page).welcomeBanner).toBeVisible();
+        await waitForDashboard(page);
+        await new ProjectSwitcher(page).switchTo(environment.project);
       });
 
       const form = new ActionItemFormPage(page);

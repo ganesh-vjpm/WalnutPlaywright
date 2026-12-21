@@ -4,7 +4,7 @@ import path from 'path';
 export type EnvName = 'qa' | 'staging' | 'prod';
 const SUPPORTED: EnvName[] = ['qa', 'staging', 'prod'];
 
-const envName = (process.env.TEST_ENV ?? 'qa') as EnvName;
+const envName = (process.env.TEST_ENV ?? 'prod') as EnvName;
 if (!SUPPORTED.includes(envName)) {
   throw new Error(`Unknown TEST_ENV "${envName}". Use one of: ${SUPPORTED.join(', ')}`);
 }

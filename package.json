@@ -10,6 +10,7 @@
     "test:qa": "tsx scripts/run-qa.ts",
     "test:staging": "tsx scripts/run-staging.ts",
     "test:prod": "tsx scripts/run-prod.ts",
+    "test:e2e:jira-sync": "playwright test tests/e2e/jira-walnut-sync",
     "report": "playwright show-report reports/html",
     "typecheck": "tsc --noEmit",
     "report:allure": "allure generate reports/allure-results -o reports/allure-report --clean",
