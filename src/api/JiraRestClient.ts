@@ -11,12 +11,12 @@ export class JiraRestClient {
   ) {}
 
   static async create(): Promise<JiraRestClient> {
-    const baseUrl = (process.env.JIRA_BASE_URL ?? 'https://ganeshrvjpm-prod1.atlassian.net').replace(/\/$/, '');
+    const baseUrl = (process.env.JIRA_BASE_URL ?? '').replace(/\/$/, '');
     const email = process.env.JIRA_EMAIL ?? '';
     const token = process.env.JIRA_API_TOKEN ?? '';
-    const projectKey = process.env.JIRA_PROJECT_KEY ?? 'JW1';
-    if (!baseUrl || !email || !token) {
-      throw new Error('Set JIRA_BASE_URL, JIRA_EMAIL and JIRA_API_TOKEN before running the sync tests');
+    const projectKey = process.env.JIRA_PROJECT_KEY ?? '';
+    if (!baseUrl || !email || !token || !projectKey) {
+      throw new Error('Set JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN and JIRA_PROJECT_KEY before running the sync tests');
     }
     const auth = 'Basic ' + Buffer.from(`${email}:${token}`).toString('base64');
     const api = await playwrightRequest.newContext({

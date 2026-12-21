@@ -17,7 +17,7 @@ import { loggedInUserName, waitForDashboard } from '../../../src/utils/SessionUt
  *   3. Create Epic, Feature, Story, Task, Defect in Walnut → check each in Jira (fields and hierarchy)
  *   4. Create Epic, Feature, Story, Task, Bug in Jira → check each in Walnut (fields and hierarchy)
  *
- * Jira hierarchy in JW1: Feature, Story, Task and Bug can only sit under an Epic. So every child here
+ * Jira hierarchy: Feature, Story, Task and Bug can only sit under an Epic. So every child here
  * goes under an Epic. Creates real items in Walnut and Jira, and deletes the Jira issues at the end.
  *
  * Needs: JIRA_ALLOW_WRITE=1, JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY (set in the shell),
@@ -59,7 +59,7 @@ const connectionFromEnv = (): JiraConnection => ({
   url: process.env.JIRA_BASE_URL ?? '',
   email: process.env.JIRA_EMAIL ?? '',
   token: process.env.JIRA_API_TOKEN ?? '',
-  projectKey: process.env.JIRA_PROJECT_KEY ?? 'JW1',
+  projectKey: process.env.JIRA_PROJECT_KEY ?? '',
 });
 
 const state = {

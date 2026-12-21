@@ -1,8 +1,9 @@
 """
-Jira Cloud REST API v3 happy-path workflow (project JW1 by default).
+Jira Cloud REST API v3 happy-path workflow. Nothing is hardcoded: the site, project,
+issue types and priorities all come from environment variables or from the Jira project.
 
 One ordered workflow, run top to bottom:
-  1. Create two Epics, then Feature under Epic 1, Story under Epic 1, Task and Defect under Epic 1
+  1. Create two Epics, then Feature, Story, Task and Defect under Epic 1
   2. Create a Sub-task under the Feature and under the Story
   3. Edit the fields of every item and subtask
   4. Update the hierarchy (Task and Defect move under Epic 2)
@@ -11,26 +12,20 @@ One ordered workflow, run top to bottom:
 All created issues carry a per-run tag in the summary. Anything the workflow did not
 delete is removed at the end of the session, even when a step fails.
 
-Environments (JIRA_ENV):
-  prod -> https://ganeshrvjpm-prod1.atlassian.net    (default)
-  qa   -> https://ganeshrvjpm-qa1.atlassian.net
-JIRA_BASE_URL overrides the URL when set.
+Required environment variables:
+  JIRA_BASE_URL       e.g. https://your-site.atlassian.net
+  JIRA_EMAIL          the Atlassian account email that owns the API token
+  JIRA_API_TOKEN      an API token from id.atlassian.com (never store it in a file)
+  JIRA_PROJECT_KEY    the project to test in
+  JIRA_ALLOW_WRITE=1  required: these tests create and delete real issues
 
-Run (PowerShell):
-  $env:JIRA_ENV="prod"
-  $env:JIRA_EMAIL="ganeshrvjpm@gmail.com"
-  $env:JIRA_API_TOKEN="<api token from id.atlassian.com>"
-  $env:JIRA_PROJECT_KEY="JW1"
-  $env:JIRA_ALLOW_WRITE="1"      # required: these tests create and delete real issues
+Optional overrides (otherwise the names are found in the project's issue types):
+  JIRA_EPIC_TYPE, JIRA_FEATURE_TYPE, JIRA_STORY_TYPE, JIRA_TASK_TYPE,
+  JIRA_DEFECT_TYPE, JIRA_SUBTASK_TYPE
+
+Run (PowerShell, from the project folder with .venv active):
   pip install pytest requests
   pytest -v tests/api/jira/test_jira_api.py
-
-Issue-type names (defaults shown; override if JW1 names them differently):
-  JIRA_EPIC_TYPE=Epic  JIRA_FEATURE_TYPE=Feature  JIRA_STORY_TYPE=Story
-  JIRA_TASK_TYPE=Task  JIRA_DEFECT_TYPE=Bug  JIRA_SUBTASK_TYPE=Sub-task
-
-Hierarchy in JW1: Epic is the top level. Task, Story, Feature and Bug can only sit under an Epic.
-Sub-task can sit under any of them.
 """
 
 import datetime
@@ -43,35 +38,21 @@ import pytest
 import requests
 from requests.auth import HTTPBasicAuth
 
-JIRA_URLS = {
-    "qa": "https://ganeshrvjpm-qa1.atlassian.net",
-    "prod": "https://ganeshrvjpm-prod1.atlassian.net",
-}
-ENV = os.environ.get("JIRA_ENV", "prod").lower()
-if ENV not in JIRA_URLS:
-    pytest.skip(f"JIRA_ENV must be one of: {', '.join(JIRA_URLS)}", allow_module_level=True)
-
-BASE = os.environ.get("JIRA_BASE_URL", JIRA_URLS[ENV]).rstrip("/")
+BASE = os.environ.get("JIRA_BASE_URL", "").rstrip("/")
 EMAIL = os.environ.get("JIRA_EMAIL", "")
 TOKEN = os.environ.get("JIRA_API_TOKEN", "")
-PROJECT = os.environ.get("JIRA_PROJECT_KEY", "JW1")
-EPIC_TYPE = os.environ.get("JIRA_EPIC_TYPE", "Epic")
-FEATURE_TYPE = os.environ.get("JIRA_FEATURE_TYPE", "Feature")
-STORY_TYPE = os.environ.get("JIRA_STORY_TYPE", "Story")
-TASK_TYPE = os.environ.get("JIRA_TASK_TYPE", "Task")
-DEFECT_TYPE = os.environ.get("JIRA_DEFECT_TYPE", "Bug")
-SUBTASK_TYPE = os.environ.get("JIRA_SUBTASK_TYPE", "Sub-task")
+PROJECT = os.environ.get("JIRA_PROJECT_KEY", "")
 
+if not (BASE and EMAIL and TOKEN and PROJECT):
+    pytest.skip("Set JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN and JIRA_PROJECT_KEY",
+                allow_module_level=True)
 if os.environ.get("JIRA_ALLOW_WRITE") != "1":
     pytest.skip("Set JIRA_ALLOW_WRITE=1 to run tests that create and delete issues",
                 allow_module_level=True)
-if not (EMAIL and TOKEN):
-    pytest.skip("Set JIRA_EMAIL and JIRA_API_TOKEN", allow_module_level=True)
 
 RUN_ID = uuid.uuid4().hex[:8]
 TAG = f"[APITEST-{RUN_ID}]"
 LABEL = f"api-test-{RUN_ID}"
-PRIORITIES = ["High", "Medium", "Low"]
 TIMEOUT = 30
 SEARCH_WAIT_S = 30  # Jira search can lag a few seconds behind a create
 
@@ -85,6 +66,40 @@ W = {}        # keys and expected values shared by the ordered workflow steps
 
 def url(path):
     return f"{BASE}/rest/api/3{path}"
+
+
+def _get_json(path, what):
+    r = session.get(url(path), timeout=TIMEOUT)
+    assert r.status_code == 200, f"{what}: {r.status_code} {r.text}"
+    return r.json()
+
+
+def pick_type(env_var, candidates, available):
+    """The issue type named by env_var, or the first candidate name the project has."""
+    override = os.environ.get(env_var)
+    choices = [override] if override else candidates
+    by_name = {t["name"].lower(): t["name"] for t in available}
+    for choice in choices:
+        if choice.lower() in by_name:
+            return by_name[choice.lower()]
+    raise RuntimeError(f"No issue type for {env_var}; tried {choices}; "
+                       f"project {PROJECT} has {[t['name'] for t in available]}")
+
+
+# Discover the project's issue types and priorities from Jira instead of hardcoding them.
+_project_types = _get_json(f"/project/{PROJECT}", f"project {PROJECT}")["issueTypes"]
+_subtask_types = [t for t in _project_types if t.get("subtask")]
+_standard_types = [t for t in _project_types if not t.get("subtask")]
+
+EPIC_TYPE = pick_type("JIRA_EPIC_TYPE", ["Epic"], _standard_types)
+FEATURE_TYPE = pick_type("JIRA_FEATURE_TYPE", ["Feature"], _standard_types)
+STORY_TYPE = pick_type("JIRA_STORY_TYPE", ["Story", "User Story"], _standard_types)
+TASK_TYPE = pick_type("JIRA_TASK_TYPE", ["Task"], _standard_types)
+DEFECT_TYPE = pick_type("JIRA_DEFECT_TYPE", ["Bug", "Defect"], _standard_types)
+SUBTASK_TYPE = pick_type("JIRA_SUBTASK_TYPE", ["Sub-task", "Subtask"], _subtask_types or _project_types)
+
+PRIORITIES = [p["name"] for p in _get_json("/priority", "priorities")]
+assert PRIORITIES, "Jira returned no priorities"
 
 
 def adf(text):
